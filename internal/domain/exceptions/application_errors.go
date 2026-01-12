@@ -16,7 +16,8 @@ type ApplicationError struct {
 	Err        error
 }
 
-// NewApplicationError creates a new application error
+// Creates a new application error from scratch.
+// Use this when you are generating an error not caused by another error, e.g., a validation failure.
 func NewApplicationError(code, message, operation string, statusCode int, details map[string]interface{}) *ApplicationError {
 	return &ApplicationError{
 		Code:       code,
@@ -27,7 +28,10 @@ func NewApplicationError(code, message, operation string, statusCode int, detail
 	}
 }
 
-// WrapApplicationError wraps an existing error with application context
+// Wraps an existing error with application context.
+// Keeps the original error in Err.
+// Adds application-specific info like Code, Message, Operation.
+// Useful for error propagation without losing the original error.
 func WrapApplicationError(code, message, operation string, statusCode int, err error, details map[string]interface{}) *ApplicationError {
 	return &ApplicationError{
 		Code:       code,
@@ -39,7 +43,9 @@ func WrapApplicationError(code, message, operation string, statusCode int, err e
 	}
 }
 
-// Error implements the error interface
+// Implements the error interface so ApplicationError can be treated like a normal Go error.
+// If Err exists, includes it in the string.
+// Useful for logging or printing the error.
 func (e *ApplicationError) Error() string {
 	if e.Err != nil {
 		return fmt.Sprintf("[%s] %s in %s: %v", e.Code, e.Message, e.Operation, e.Err)
@@ -47,12 +53,16 @@ func (e *ApplicationError) Error() string {
 	return fmt.Sprintf("[%s] %s in %s", e.Code, e.Message, e.Operation)
 }
 
-// Unwrap returns the wrapped error
+// Supports Go’s error unwrapping using errors.Is and errors.As.
+// Returns the original wrapped error.
+// Allows chaining errors so higher-level code can inspect the root cause.
 func (e *ApplicationError) Unwrap() error {
 	return e.Err
 }
 
-// Application error codes
+// Defines standardized error codes for your application.
+// Makes error handling consistent.
+// Codes can be used in API responses, logging, or error mapping.
 const (
 	// Use case errors
 	ErrUseCaseExecutionFailed = "USE_CASE_EXECUTION_FAILED"
@@ -133,7 +143,7 @@ var (
 	)
 
 	// Validation errors
-	ValidationError = NewApplicationError(
+	ValidationAppError = NewApplicationError(
 		ErrValidationFailed,
 		"input validation failed",
 		"validate_input",
